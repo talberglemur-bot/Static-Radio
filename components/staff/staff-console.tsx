@@ -20,6 +20,7 @@ import { RelayPanel } from './relay-panel'
 import { NewChannelForm } from './new-channel-form'
 import { MoveListenersPanel } from './move-listeners-panel'
 import { ListenersPanel } from './listeners-panel'
+import { LiveVideoPanel } from './live-video-panel'
 
 type ChannelOption = { slug: string; name: string; frequency: string }
 
@@ -115,7 +116,7 @@ export function StaffConsole({
               Spiller
             </TabsTrigger>
             <TabsTrigger value="mic" className="min-h-10">
-              Mikrofon og FX
+              Direkte
             </TabsTrigger>
             <TabsTrigger value="library" className="min-h-10">
               Bibliotek
@@ -142,6 +143,7 @@ export function StaffConsole({
           </TabsContent>
 
           <TabsContent value="mic" className="flex flex-col gap-4">
+            <LiveVideoPanel channels={channels} />
             <MicPanel slug={slug} isLive={!!data?.live.isLive} host={data?.live.host ?? null} />
             <SfxPad slug={slug} engine={engine} />
             <FxPanel

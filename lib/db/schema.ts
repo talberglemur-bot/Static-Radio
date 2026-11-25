@@ -154,6 +154,18 @@ export const songRequest = pgTable('song_request', {
   createdAt: tz('created_at').notNull().defaultNow(),
 })
 
+export const liveBroadcast = pgTable('live_broadcast', {
+  id: serial('id').primaryKey(),
+  room: text('room').notNull().unique(),
+  title: text('title').notNull(),
+  kind: text('kind').notNull().default('news'),
+  hostName: text('host_name').notNull(),
+  channelId: integer('channel_id'),
+  startedAt: tz('started_at').notNull().defaultNow(),
+  heartbeatAt: tz('heartbeat_at').notNull().defaultNow(),
+  endedAt: tz('ended_at'),
+})
+
 export const listenerPresence = pgTable('listener_presence', {
   listenerId: text('listener_id').primaryKey(),
   channelId: integer('channel_id').notNull(),

@@ -8,6 +8,8 @@ import { useRadioEngine } from '@/hooks/use-radio-engine'
 import { useChannels, type ChannelSummary } from '@/hooks/use-me'
 import { useMediaSession } from '@/hooks/use-media-session'
 import { useSleepTimer } from '@/hooks/use-sleep-timer'
+import { useLiveBroadcast, useLiveRoom } from '@/hooks/use-live-broadcast'
+import { LiveAudio, LiveBroadcastCard } from './live-broadcast'
 import { channelArt } from '@/lib/channel-art'
 import { ChatPanel } from './chat-panel'
 import { RequestsPanel } from './requests-panel'
@@ -35,10 +37,30 @@ export function ListenerApp({ initialChannels }: { initialChannels: ChannelSumma
 
   const channelName = data?.channel.name ?? channels.find((c) => c.slug === slug)?.name ?? ''
   const np = data?.nowPlaying ?? null
-  const isLive = !!data?.live.isLive
   const openChannels = channels.filter((c) => !c.isClosed)
 
-  const statusLine = isLive
+  const { broadcast } = useLiveBroadcast()
+  const [watching, setWatching] = useState(false)
+  const simulcastHere = !!broadcast && broadcast.channelSlug === slug
+  const simulcastOnRadio = simulcastHere && tunedIn
+  const liveAudible = !!broadcast && (watching || simulcastOnRadio)
+  const liveRoom = useLiveRoom(liveAudible, broadcast?.id ?? null)
+  const isLive = !!data?.live.isLive || simulcastHere
+
+  useEffect(() => {
+    if (!broadcast) setWatching(false)
+  }, [broadcast])
+
+  // The live broadcast replaces the regular radio sound while it's audible, so nothing plays twice.
+  useEffect(() => {
+    for (const el of [engine.musicRef.current, engine.voiceRef.current]) {
+      if (el) el.muted = liveAudible
+    }
+  }, [liveAudible, engine.musicRef, engine.voiceRef])
+
+  const statusLine = simulcastHere
+    ? `Direkte: ${broadcast?.title}`
+    : data?.live.isLive
     ? `${data?.live.host ?? 'Programleder'} på lufta`
     : data?.adBreak
       ? 'Reklamepause'
@@ -183,6 +205,20 @@ export function ListenerApp({ initialChannels }: { initialChannels: ChannelSumma
       )}
 
       <main className="flex flex-col gap-10">
+        {broadcast && (
+          <section aria-label="Direktesending" className="px-4">
+            <LiveBroadcastCard
+              broadcast={broadcast}
+              watching={watching}
+              onWatch={() => setWatching(true)}
+              onStop={() => setWatching(false)}
+              video={liveRoom.video}
+              status={liveRoom.status}
+              onRadio={simulcastOnRadio}
+            />
+          </section>
+        )}
+
         <section aria-labelledby="direkte-heading" className="flex flex-col gap-6 px-4">
           <div className="flex flex-col items-center gap-2 pt-2 text-center">
             <h1 id="direkte-heading" className="text-3xl font-bold text-balance">
@@ -305,6 +341,7 @@ export function ListenerApp({ initialChannels }: { initialChannels: ChannelSumma
 
       <audio ref={engine.musicRef} preload="auto" crossOrigin="anonymous" />
       <audio ref={engine.voiceRef} preload="auto" crossOrigin="anonymous" />
+      <LiveAudio track={liveRoom.audio} muted={!liveAudible} volume={volume} />
     </div>
   )
 }
